@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+
+    <div class="bg-white rounded-xl shadow-md p-6 border-l-4
+        {% if ticket.status == 'closed' %}border-gray-400{% elif ticket.priority == 'high' %}border-red-500{% else %}border-indigo-500{% endif %}">
+        <div class="flex justify-between items-start">
+            <div>
+                <div class="flex items-center space-x-3 mb-2">
+                    <h1 class="text-2xl font-bold text-gray-900">{{ ticket.title }}</h1>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-medium
+                        {% if ticket.status == 'open' %}bg-green-100 text-green-800
+                        {% elif ticket.status == 'in_progress' %}bg-yellow-100 text-yellow-800
+                        {% else %}bg-gray-100 text-gray-800{% endif %}">
+                        {{ ticket.get_status_display }}
+                    </span>
+                </div>
+                <p class="text-gray-600 leading-relaxed">{{ ticket.description }}</p>
+            </div>
+
+            <div class="text-right text-sm text-gray-500">
+                <p>Автор: <span class="font-medium text-gray-900">{{ ticket.creator.username }}</span></p>
+                <p>Приоритет:
+                    {% if ticket.priority == 'high' %}
+                        <span class="font-bold text-red-600">Высокий</span>
+                    {% elif ticket.priority == 'medium' %}
+                        <span class="font-bold text-orange-500">Средний</span>
+                    {% else %}
+                        <span class="font-bold text-blue-500">Низкий</span>
+                    {% endif %}
+                </p>
+
+                {% if user.is_staff %}
+                <div class="mt-4 flex justify-end space-x-2">
+                    <a href="{% url 'ticket_edit' ticket.pk %}" class="text-indigo-600 hover:text-indigo-800 font-medium text-sm">Изменить статус/приоритет</a>
+                    <span class="text-gray-300">|</span>
+                    <a href="{% url 'ticket_delete' ticket.pk %}" class="text-red-500 hover:text-red-700 font-medium text-sm">Удалить</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-gray-50/50 rounded-xl border border-gray-200 p-6 min-h-[400px] flex flex-col">
+        <h3 class="text-lg font-semibold text-gray-700 mb-6 flex items-center">
+            <svg class="w-5 h-5 mr-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+            История переписки
+        </h3>
+
+        <div class="flex-grow space-y-6 mb-8 overflow-y-auto">
+            {% for msg in ticket.messages.all %}
+                <div class="flex w-full {% if msg.sender == request.user %}justify-end{% else %}justify-start{% endif %}">
+                    <div class="flex max-w-[80%] {% if msg.sender == request.user %}flex-row-reverse{% endif %} gap-3">
+
+                        <div class="flex-shrink-0 h-10 w-10 rounded-full flex items-center justify-center text-white font-bold shadow-sm
+                            {% if msg.sender.is_staff %}bg-gradient-to-br from-pink-500 to-rose-500{% else %}bg-gradient-to-br from-indigo-400 to-blue-500{% endif %}">
+                            {{ msg.sender.username|make_list|first|upper }}
+                        </div>
+
+                        <div class="relative p-4 shadow-sm text-sm
+                            {% if msg.sender == request.user %}
+                                bg-indigo-600 text-white rounded-l-2xl rounded-br-none rounded-tr-2xl
+                            {% else %}
+                                bg-white text-gray-800 rounded-r-2xl rounded-bl-none rounded-tl-2xl border border-gray-100
+                            {% endif %}">
+
+                            <div class="font-bold mb-1 text-xs opacity-90 block">
+                                {{ msg.sender.username }}
+                                {% if msg.sender.is_staff %}<span class="bg-white/20 px-1 rounded ml-1">Support</span>{% endif %}
+                            </div>
+
+                            <p class="whitespace-pre-wrap">{{ msg.text }}</p>
+
+                            {% if msg.file %}
+                                <div class="mt-3 p-2 rounded-lg border {% if msg.sender == request.user %}border-indigo-400 bg-indigo-700{% else %}border-gray-200 bg-gray-100{% endif %}">
+                                    <a href="{{ msg.file.url }}" target="_blank" class="inline-flex items-center text-xs font-medium
+                                        {% if msg.sender == request.user %}text-white hover:text-indigo-200{% else %}text-gray-800 hover:text-indigo-600{% endif %}">
+                                        <svg class="w-4 h-4 mr-1 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
+
+                                        {{ msg.file.name|default:""|cut:"attachments/"|truncatechars:30 }}
+                                    </a>
+                                    {% if msg.file.url|lower|slice:"-4:" == ".jpg" or msg.file.url|lower|slice:"-4:" == ".png" or msg.file.url|lower|slice:"-5:" == ".jpeg" %}
+                                        <img src="{{ msg.file.url }}" class="mt-2 max-h-32 rounded-lg border border-gray-300 w-full object-cover cursor-pointer" onclick="window.open(this.src)">
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+
+                            <span class="text-[10px] opacity-70 absolute bottom-1 {% if msg.sender == request.user %}left-2 text-indigo-200{% else %}right-2 text-gray-400{% endif %}">
+                                {{ msg.created_at|date:"H:i" }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="flex flex-col items-center justify-center h-full text-center py-10 opacity-60">
+                    <svg class="w-20 h-20 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                    <p class="text-gray-500">Здесь пока тихо...</p>
+                    <p class="text-sm text-gray-400">Напишите первое сообщение, чтобы начать обсуждение.</p>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if ticket.status != 'closed' %}
+        <div class="bg-white p-4 rounded-xl shadow-lg border border-gray-100 relative z-10">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {{ form|crispy }}
+                <div class="mt-3 flex justify-between items-center">
+                    <span class="text-xs text-gray-400">Enter для новой строки.</span>
+                    <button type="submit" class="bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-6 py-2 rounded-lg font-medium hover:from-indigo-700 hover:to-violet-700 transition shadow-md">
+                        Отправить ответ
+                    </button>
+                </div>
+            </form>
+        </div>
+        {% else %}
+        <div class="bg-gray-100 p-4 rounded-xl text-center text-gray-500">
+            Тикет закрыт. Обсуждение невозможно.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

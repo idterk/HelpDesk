@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-lg">
+    <h2 class="text-xl font-bold mb-4">Управление заявкой</h2>
+    <form method="post">
+        {% csrf_token %}
+        {{ form|crispy }}
+        <button type="submit" class="w-full mt-4 bg-indigo-600 text-white py-2 rounded-lg">Сохранить</button>
+    </form>
+</div>
+{% endblock %}

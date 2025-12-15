@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-lg text-center">
+    <h2 class="text-xl font-bold text-red-600 mb-4">Удаление заявки</h2>
+    <p class="mb-6">Вы уверены, что хотите удалить тикет <strong>"{{ object.title }}"</strong>? Это действие нельзя отменить.</p>
+    <form method="post">
+        {% csrf_token %}
+        <div class="flex justify-center space-x-4">
+            <a href="{% url 'ticket_detail' object.pk %}" class="px-4 py-2 bg-gray-200 rounded-lg">Отмена</a>
+            <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-lg">Удалить</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
